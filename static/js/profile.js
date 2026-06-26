@@ -1,9 +1,9 @@
 $(document).ready(function(){
 
-    const token =
-        localStorage.getItem("access_token");
+    const session_id =
+        localStorage.getItem("session_id");
 
-    if(!token){
+    if(!session_id){
 
         window.location.href = "/";
         return;
@@ -26,8 +26,7 @@ $(document).ready(function(){
             type: "POST",
 
             headers: {
-                Authorization:
-                    "Bearer " + token
+                SessionID: session_id
             },
 
             data: {
@@ -52,7 +51,7 @@ $(document).ready(function(){
 
                 $('#msg').html(
                     "<p class='text-danger'>" +
-                    "Unauthorized or Token Expired" +
+                    "Unauthorized Session" +
                     "</p>"
                 );
             }
@@ -61,11 +60,31 @@ $(document).ready(function(){
 
     $('#logout-btn').click(function(){
 
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        localStorage.removeItem("username");
+        $.ajax({
 
-        window.location.href = "/";
+            url: "/logout/",
+            type: "POST",
+
+            headers: {
+                SessionID: session_id
+            },
+
+            success: function(){
+
+                localStorage.removeItem("session_id");
+                localStorage.removeItem("username");
+
+                window.location.href = "/";
+            },
+
+            error: function(){
+
+                localStorage.removeItem("session_id");
+                localStorage.removeItem("username");
+
+                window.location.href = "/";
+            }
+        });
     });
 
 });

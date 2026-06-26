@@ -2,10 +2,8 @@ from django.shortcuts import render
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.http import JsonResponse
-
-from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.authentication import JWTAuthentication
-from rest_framework_simplejwt.exceptions import InvalidToken
+from django.core.cache import cache
+import uuid
 
 from .mongo import profiles_collection
 
@@ -24,12 +22,17 @@ def login_view(request):
 
         if user:
 
-            refresh = RefreshToken.for_user(user)
+            session_id = str(uuid.uuid4())
+
+            cache.set(
+                session_id,
+                user.username,
+                timeout=3600
+            )
 
             return JsonResponse({
                 "status": "success",
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
+                "session_id": session_id,
                 "username": user.username,
                 "redirect_url": "/profile/"
             })
@@ -110,34 +113,23 @@ def profile_page(request):
 
 def profile_api(request):
 
-    auth_header = request.headers.get("Authorization")
+    session_id = request.headers.get("SessionID")
 
-    if not auth_header:
-        return JsonResponse({
-            "status": "error",
-            "message": "Token missing"
-        }, status=401)
-
-    try:
-
-        token = auth_header.split(" ")[1]
-
-        validated_token = JWTAuthentication().get_validated_token(
-            token
-        )
-
-        user = JWTAuthentication().get_user(
-            validated_token
-        )
-
-    except (InvalidToken, Exception):
+    if not session_id:
 
         return JsonResponse({
             "status": "error",
-            "message": "Invalid token"
+            "message": "Session missing"
         }, status=401)
 
-    username = user.username
+    username = cache.get(session_id)
+
+    if not username:
+
+        return JsonResponse({
+            "status": "error",
+            "message": "Invalid session"
+        }, status=401)
 
     existing_profile = profiles_collection.find_one(
         {"username": username}
@@ -177,6 +169,11 @@ def profile_api(request):
 
 
 def logout_view(request):
+
+    session_id = request.headers.get("SessionID")
+
+    if session_id:
+        cache.delete(session_id)
 
     return JsonResponse({
         "status": "success"

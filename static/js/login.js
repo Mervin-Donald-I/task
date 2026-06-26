@@ -1,56 +1,54 @@
-$('#login-form').submit(function(e){
+$(document).ready(function(){
 
-    e.preventDefault();
+    $('#login-form').submit(function(e){
 
-    $.ajax({
+        e.preventDefault();
 
-        url: "/",
-        type: "POST",
+        $.ajax({
 
-        data: {
-            username: $('#username').val(),
-            password: $('#password').val(),
-            csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
-        },
+            url: "/",
+            type: "POST",
 
-        success: function(response){
+            data: {
+                username: $('#username').val(),
+                password: $('#password').val(),
+                csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+            },
 
-            if(response.status === "success"){
+            success: function(response){
 
-                localStorage.setItem(
-                    "access_token",
-                    response.access
-                );
+                if(response.status === "success"){
 
-                localStorage.setItem(
-                    "refresh_token",
-                    response.refresh
-                );
+                    localStorage.setItem(
+                        "session_id",
+                        response.session_id
+                    );
 
-                localStorage.setItem(
-                    "username",
-                    response.username
-                );
+                    localStorage.setItem(
+                        "username",
+                        response.username
+                    );
 
-                window.location.href =
-                    response.redirect_url;
+                    window.location.href =
+                        response.redirect_url;
 
-            }else{
+                }else{
+
+                    $('#msg').html(
+                        "<p class='text-danger'>" +
+                        response.message +
+                        "</p>"
+                    );
+                }
+            },
+
+            error: function(){
 
                 $('#msg').html(
-                    "<p class='text-danger'>" +
-                    response.message +
-                    "</p>"
+                    "<p class='text-danger'>Something went wrong</p>"
                 );
             }
-        },
-
-        error: function(){
-
-            $('#msg').html(
-                "<p class='text-danger'>Something went wrong</p>"
-            );
-        }
+        });
     });
 
 });
