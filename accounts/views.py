@@ -134,6 +134,8 @@ def profile_api(request):
     existing_profile = profiles_collection.find_one(
         {"username": username}
     )
+    if existing_profile:
+        existing_profile.pop("_id", None)
 
     if request.method == "POST":
 
@@ -165,6 +167,28 @@ def profile_api(request):
         "status": "success",
         "username": username,
         "profile": existing_profile if existing_profile else {}
+    })
+
+
+def check_session(request):
+
+    session_id = request.headers.get("SessionID")
+
+    if not session_id:
+        return JsonResponse({
+            "valid": False
+        })
+
+    username = cache.get(session_id)
+
+    if username:
+        return JsonResponse({
+            "valid": True,
+            "username": username
+        })
+
+    return JsonResponse({
+        "valid": False
     })
 
 

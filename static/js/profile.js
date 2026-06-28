@@ -9,12 +9,71 @@ $(document).ready(function(){
         return;
     }
 
-    const username =
-        localStorage.getItem("username");
+    $.ajax({
 
-    $("#welcome-user").text(
-        "Welcome " + username
-    );
+        url: "/check-session/",
+        type: "GET",
+
+        headers: {
+            SessionID: session_id
+        },
+
+        success: function(response){
+
+            if(!response.valid){
+
+                localStorage.removeItem("session_id");
+                localStorage.removeItem("username");
+
+                window.location.href = "/";
+                return;
+            }
+
+            $("#welcome-user").text(
+                "Welcome " + response.username
+            );
+
+            $.ajax({
+
+                url: "/api/profile/",
+                type: "GET",
+
+                headers: {
+                    SessionID: session_id
+                },
+
+                success: function(response){
+
+                    if(response.profile){
+
+                        $('#age').val(
+                            response.profile.age || ""
+                        );
+
+                        $('#dob').val(
+                            response.profile.dob || ""
+                        );
+
+                        $('#contact').val(
+                            response.profile.contact || ""
+                        );
+
+                        $('#address').val(
+                            response.profile.address || ""
+                        );
+                    }
+                }
+            });
+        },
+
+        error: function(){
+
+            localStorage.removeItem("session_id");
+            localStorage.removeItem("username");
+
+            window.location.href = "/";
+        }
+    });
 
     $('#profile-form').submit(function(e){
 

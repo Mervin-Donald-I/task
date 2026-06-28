@@ -1,5 +1,28 @@
 $(document).ready(function(){
 
+    const sessionId = localStorage.getItem("session_id");
+
+    if(sessionId){
+
+        $.ajax({
+
+            url: "/check-session/",
+            type: "GET",
+
+            headers: {
+                "SessionID": sessionId
+            },
+
+            success: function(response){
+
+                if(response.valid){
+
+                    window.location.href = "/profile/";
+                }
+            }
+        });
+    }
+
     $('#login-form').submit(function(e){
 
         e.preventDefault();
